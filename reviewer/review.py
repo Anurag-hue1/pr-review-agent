@@ -2,7 +2,7 @@ import os, json, requests
 
 GITHUB_API = "https://api.github.com"
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
-MODEL = os.environ.get("MODEL", "llama-3.3-70b-versatile")
+MODEL = os.environ.get("MODEL", "openai/gpt-oss-20b")
 MAX_DIFF_CHARS = 24000
 
 PROMPT = """You are a senior code reviewer. Review the pull request diff provided by the user.
@@ -33,6 +33,11 @@ def ask_llm(diff, key):
               "messages": [{"role": "system", "content": PROMPT},
                            {"role": "user", "content": diff[:MAX_DIFF_CHARS]}]},
         timeout=60)
+    if r.status_code != 200:
+        print("Groq error:", r.status_code, r.text[:500])
+        m = requests.get("https://api.groq.com/openai/v1/models",
+                         headers={"Authorization": f"Bearer {key}"}, timeout=30)
+        print("Available models:", [x["id"] for x in m.json().get("data", [])])
     r.raise_for_status()
     return json.loads(r.json()["choices"][0]["message"]["content"])
 
