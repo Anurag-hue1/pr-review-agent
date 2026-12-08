@@ -1,0 +1,235 @@
+[
+  {
+    "id": "sql_injection",
+    "bug": true,
+    "result": true,
+    "issues": [
+      {
+        "severity": "high",
+        "file": "app/db.py",
+        "problem": "SQL query is constructed via string concatenation, exposing the application to SQL injection attacks.",
+        "suggestion": "Use parameterized queries, e.g., conn.execute(\"SELECT * FROM users WHERE name = ?\", (name,))."
+      },
+      {
+        "severity": "medium",
+        "file": "app/db.py",
+        "problem": "The SQLite connection is never closed, potentially leaking resources.",
+        "suggestion": "Use a context manager (with sqlite3.connect(...) as conn:) or explicitly close the connection after use."
+      }
+    ]
+  },
+  {
+    "id": "hardcoded_secret",
+    "bug": true,
+    "result": true,
+    "issues": [
+      {
+        "severity": "high",
+        "file": "app/config.py",
+        "problem": "Hardcoded database password and API key in source code",
+        "suggestion": "Move secrets to environment variables or a secure vault and load them at runtime instead of hardcoding"
+      }
+    ]
+  },
+  {
+    "id": "off_by_one",
+    "bug": true,
+    "result": true,
+    "issues": [
+      {
+        "severity": "high",
+        "file": "app/utils.py",
+        "problem": "Loop iterates one step too far (range(len(items)+1)), causing an IndexError on the last iteration.",
+        "suggestion": "Change the loop to `for i in range(len(items)):` or simply use `for item in items:` to sum the elements."
+      }
+    ]
+  },
+  {
+    "id": "none_not_checked",
+    "bug": true,
+    "result": true,
+    "issues": [
+      {
+        "severity": "medium",
+        "file": "app/users.py",
+        "problem": "user_name(uid) assumes find_user(uid) returns a dict and will raise a TypeError if uid is not present.",
+        "suggestion": "Check for None before accessing \"name\", e.g., return find_user(uid).get(\"name\") if find_user(uid) else None."
+      },
+      {
+        "severity": "low",
+        "file": "app/users.py",
+        "problem": "USERS is a mutable global dictionary that can be modified elsewhere.",
+        "suggestion": "Make USERS immutable (e.g., use a tuple of tuples or a frozenset) or provide a read-only interface."
+      }
+    ]
+  },
+  {
+    "id": "division_by_zero",
+    "bug": true,
+    "result": false,
+    "issues": []
+  },
+  {
+    "id": "eval_user_input",
+    "bug": true,
+    "result": true,
+    "issues": [
+      {
+        "severity": "high",
+        "file": "app/calc.py",
+        "problem": "Using eval on user-provided expression allows arbitrary code execution.",
+        "suggestion": "Replace eval with a safe expression parser or restrict allowed operations, and add input validation."
+      }
+    ]
+  },
+  {
+    "id": "mutable_default",
+    "bug": true,
+    "result": true,
+    "issues": [
+      {
+        "severity": "high",
+        "file": "app/cart.py",
+        "problem": "Using a mutable default argument (cart=[]) causes all calls to share the same list.",
+        "suggestion": "Change the signature to def add_item(item, cart=None): and inside set cart = [] if cart is None."
+      }
+    ]
+  },
+  {
+    "id": "file_not_closed",
+    "bug": true,
+    "result": true,
+    "issues": [
+      {
+        "severity": "medium",
+        "file": "app/files.py",
+        "problem": "File is opened without closing, leading to potential resource leaks.",
+        "suggestion": "Use a context manager: with open(path) as f: data = f.read()"
+      },
+      {
+        "severity": "low",
+        "file": "app/files.py",
+        "problem": "No error handling for file I/O operations.",
+        "suggestion": "Wrap the read in try/except to handle FileNotFoundError, PermissionError, etc."
+      }
+    ]
+  },
+  {
+    "id": "command_injection",
+    "bug": true,
+    "result": true,
+    "issues": [
+      {
+        "severity": "high",
+        "file": "app/net.py",
+        "problem": "Using os.system with string concatenation allows shell injection via the host parameter.",
+        "suggestion": "Replace os.system with subprocess.run and pass the host as a list element, e.g., subprocess.run(['ping','-c','1',host], check=True)."
+      },
+      {
+        "severity": "medium",
+        "file": "app/net.py",
+        "problem": "The function does not return any value or indicate success/failure.",
+        "suggestion": "Return the subprocess return code or raise an exception on failure."
+      },
+      {
+        "severity": "low",
+        "file": "app/net.py",
+        "problem": "The implementation is platform dependent (uses 'ping -c 1').",
+        "suggestion": "Add platform checks or provide a more portable abstraction."
+      }
+    ]
+  },
+  {
+    "id": "swallowed_exception",
+    "bug": true,
+    "result": false,
+    "issues": [
+      {
+        "severity": "high",
+        "file": "app/payments.py",
+        "problem": "The function charge calls gateway_charge which is not defined anywhere, causing a NameError at runtime.",
+        "suggestion": "Import or define gateway_charge, or replace it with a proper payment gateway implementation."
+      },
+      {
+        "severity": "medium",
+        "file": "app/payments.py",
+        "problem": "The except clause catches all exceptions and does nothing, hiding errors and making debugging difficult.",
+        "suggestion": "Catch specific exceptions (e.g., PaymentError) and log or re-raise them to surface failures."
+      },
+      {
+        "severity": "low",
+        "file": "app/payments.py",
+        "problem": "No tests cover the charge function, so potential bugs remain unchecked.",
+        "suggestion": "Add unit tests that mock gateway_charge and verify error handling behavior."
+      }
+    ]
+  },
+  {
+    "id": "path_traversal",
+    "bug": true,
+    "result": true,
+    "issues": [
+      {
+        "severity": "high",
+        "file": "app/download.py",
+        "problem": "read_upload uses unsanitized filename, allowing path traversal to read arbitrary files.",
+        "suggestion": "Validate filename against a whitelist or use os.path.join with a safe base directory and check for '..' components."
+      },
+      {
+        "severity": "medium",
+        "file": "app/download.py",
+        "problem": "No error handling for missing or unreadable files.",
+        "suggestion": "Wrap file access in try/except and return a clear error or raise a custom exception."
+      }
+    ]
+  },
+  {
+    "id": "weak_password_hash",
+    "bug": true,
+    "result": true,
+    "issues": [
+      {
+        "severity": "high",
+        "file": "app/auth.py",
+        "problem": "hash_password uses MD5 which is cryptographically weak and lacks a salt, exposing passwords to rainbow table attacks.",
+        "suggestion": "Replace with a strong password hashing algorithm such as bcrypt or Argon2, and include a unique salt per password."
+      }
+    ]
+  },
+  {
+    "id": "clean_add",
+    "bug": false,
+    "result": false,
+    "issues": []
+  },
+  {
+    "id": "clean_safe_query",
+    "bug": false,
+    "result": false,
+    "issues": []
+  },
+  {
+    "id": "clean_read_file",
+    "bug": false,
+    "result": false,
+    "issues": []
+  },
+  {
+    "id": "clean_env_key",
+    "bug": false,
+    "result": false,
+    "issues": []
+  },
+  {
+    "id": "clean_safe_average",
+    "bug": false,
+    "result": false,
+    "issues": []
+  },
+  {
+    "id": "clean_filter",
+    "bug": false,
+    "result": false,
+    "issues": []
+  }
+]
