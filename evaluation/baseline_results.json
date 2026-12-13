@@ -1,0 +1,126 @@
+{
+  "sql_injection": {
+    "bandit": [
+      "B608"
+    ],
+    "ruff_basic": [],
+    "ruff_strict": [
+      "S608"
+    ]
+  },
+  "hardcoded_secret": {
+    "bandit": [
+      "B105"
+    ],
+    "ruff_basic": [],
+    "ruff_strict": [
+      "S105"
+    ]
+  },
+  "off_by_one": {
+    "bandit": [],
+    "ruff_basic": [],
+    "ruff_strict": []
+  },
+  "none_not_checked": {
+    "bandit": [],
+    "ruff_basic": [],
+    "ruff_strict": []
+  },
+  "division_by_zero": {
+    "bandit": [],
+    "ruff_basic": [],
+    "ruff_strict": []
+  },
+  "eval_user_input": {
+    "bandit": [
+      "B307"
+    ],
+    "ruff_basic": [],
+    "ruff_strict": [
+      "S307"
+    ]
+  },
+  "mutable_default": {
+    "bandit": [],
+    "ruff_basic": [],
+    "ruff_strict": [
+      "B006"
+    ]
+  },
+  "file_not_closed": {
+    "bandit": [],
+    "ruff_basic": [],
+    "ruff_strict": [
+      "SIM115"
+    ]
+  },
+  "command_injection": {
+    "bandit": [
+      "B605"
+    ],
+    "ruff_basic": [],
+    "ruff_strict": [
+      "S605"
+    ]
+  },
+  "swallowed_exception": {
+    "bandit": [
+      "B110"
+    ],
+    "ruff_basic": [
+      "F821",
+      "E722"
+    ],
+    "ruff_strict": [
+      "SIM105",
+      "F821",
+      "E722",
+      "S110"
+    ]
+  },
+  "path_traversal": {
+    "bandit": [],
+    "ruff_basic": [],
+    "ruff_strict": []
+  },
+  "weak_password_hash": {
+    "bandit": [
+      "B324"
+    ],
+    "ruff_basic": [],
+    "ruff_strict": [
+      "S324"
+    ]
+  },
+  "clean_add": {
+    "bandit": [],
+    "ruff_basic": [],
+    "ruff_strict": []
+  },
+  "clean_safe_query": {
+    "bandit": [],
+    "ruff_basic": [],
+    "ruff_strict": []
+  },
+  "clean_read_file": {
+    "bandit": [],
+    "ruff_basic": [],
+    "ruff_strict": []
+  },
+  "clean_env_key": {
+    "bandit": [],
+    "ruff_basic": [],
+    "ruff_strict": []
+  },
+  "clean_safe_average": {
+    "bandit": [],
+    "ruff_basic": [],
+    "ruff_strict": []
+  },
+  "clean_filter": {
+    "bandit": [],
+    "ruff_basic": [],
+    "ruff_strict": []
+  }
+}
