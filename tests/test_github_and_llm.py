@@ -1,4 +1,4 @@
-"""GitHub and Groq HTTP calls are mocked; no network is used."""
+"""Groq call (mocked). GitHub calls are tested in test_github_api.py."""
 from unittest.mock import patch
 
 import pytest
@@ -6,44 +6,10 @@ import requests
 
 from reviewer import review
 
-REPO, PR, TOKEN, KEY = "me/repo", "7", "gh-token", "groq-key"
+KEY = "groq-key"
 GOOD = '{"summary": "ok", "issues": []}'
 
 
-# ---------- get_diff ----------
-def test_get_diff_returns_text_and_sends_diff_header(mk):
-    with patch("reviewer.review.requests.get",
-               return_value=mk.response(200, text="DIFF")) as get:
-        assert review.get_diff(REPO, PR, TOKEN) == "DIFF"
-    args, kwargs = get.call_args
-    assert args[0] == f"{review.GITHUB_API}/repos/{REPO}/pulls/{PR}"
-    assert kwargs["headers"]["Authorization"] == f"Bearer {TOKEN}"
-    assert kwargs["headers"]["Accept"] == "application/vnd.github.v3.diff"
-
-
-def test_get_diff_raises_on_http_error(mk):
-    with patch("reviewer.review.requests.get", return_value=mk.response(404)):
-        with pytest.raises(requests.HTTPError):
-            review.get_diff(REPO, PR, TOKEN)
-
-
-# ---------- post_comment ----------
-def test_post_comment_sends_body_to_issue_comments_endpoint(mk):
-    with patch("reviewer.review.requests.post", return_value=mk.response(201)) as post:
-        review.post_comment(REPO, PR, TOKEN, "hello")
-    args, kwargs = post.call_args
-    assert args[0] == f"{review.GITHUB_API}/repos/{REPO}/issues/{PR}/comments"
-    assert kwargs["json"] == {"body": "hello"}
-    assert kwargs["headers"]["Authorization"] == f"Bearer {TOKEN}"
-
-
-def test_post_comment_raises_on_http_error(mk):
-    with patch("reviewer.review.requests.post", return_value=mk.response(403)):
-        with pytest.raises(requests.HTTPError):
-            review.post_comment(REPO, PR, TOKEN, "hello")
-
-
-# ---------- ask_llm ----------
 def test_ask_llm_success_first_try(mk):
     with patch("reviewer.review.requests.post", return_value=mk.llm(GOOD)) as post:
         assert review.ask_llm("diff", KEY) == {"summary": "ok", "issues": []}
@@ -52,6 +18,7 @@ def test_ask_llm_success_first_try(mk):
     assert sent["reasoning_effort"] == "low"
     assert sent["model"] == review.MODEL
     assert sent["messages"][0]["role"] == "system"
+    assert sent["messages"][0]["content"] == review.PROMPT
     assert post.call_args.kwargs["headers"]["Authorization"] == f"Bearer {KEY}"
 
 
@@ -79,6 +46,14 @@ def test_ask_llm_truncates_long_diff(mk):
     assert len(user_msg) == review.MAX_DIFF_CHARS
 
 
+def test_ask_llm_custom_prompt_and_limit(mk):
+    with patch("reviewer.review.requests.post", return_value=mk.llm(GOOD)) as post:
+        review.ask_llm("y" * 100, KEY, prompt="P", max_chars=10)
+    msgs = post.call_args.kwargs["json"]["messages"]
+    assert msgs[0]["content"] == "P"
+    assert msgs[1]["content"] == "y" * 10
+
+
 def test_ask_llm_parses_fenced_model_output(mk):
     with patch("reviewer.review.requests.post",
                return_value=mk.llm("```json\n" + GOOD + "\n```")):
@@ -91,23 +66,17 @@ def test_ask_llm_bad_model_output_raises(mk):
             review.ask_llm("diff", KEY)
 
 
-# ---------- main ----------
-def test_main_end_to_end_with_mocks(monkeypatch):
-    for k, v in {"GITHUB_TOKEN": TOKEN, "GROQ_API_KEY": KEY,
-                 "REPO": REPO, "PR_NUMBER": PR}.items():
-        monkeypatch.setenv(k, v)
-    result = {"summary": "s", "issues": []}
-    with patch("reviewer.review.get_diff", return_value="DIFF") as gd, \
-         patch("reviewer.review.ask_llm", return_value=result) as ask, \
-         patch("reviewer.review.post_comment") as pc:
-        review.main()
-    gd.assert_called_once_with(REPO, PR, TOKEN)
-    ask.assert_called_once_with("DIFF", KEY)
-    pc.assert_called_once_with(REPO, PR, TOKEN, review.format_comment(result))
-
-
 def test_main_missing_env_var_raises(monkeypatch):
     for k in ("GITHUB_TOKEN", "GROQ_API_KEY", "REPO", "PR_NUMBER"):
         monkeypatch.delenv(k, raising=False)
     with pytest.raises(KeyError):
         review.main()
+
+
+def test_main_passes_env_to_review_pr(monkeypatch):
+    for k, v in {"GITHUB_TOKEN": "t", "GROQ_API_KEY": "k", "REPO": "me/r", "PR_NUMBER": "7",
+                 "DRY_RUN": "1"}.items():
+        monkeypatch.setenv(k, v)
+    with patch("reviewer.review.review_pr") as rp:
+        review.main()
+    rp.assert_called_once_with("me/r", "7", "t", "k", dry_run=True)
